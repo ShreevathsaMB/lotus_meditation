@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lotus Path — 3D Meditation Breathing</title>
+<style>
+  :root{
+    --ink:#f5f7f9;
+    --muted:#9aa7b1;
+    --glass:rgba(255,255,255,.06);
+    --glass-border:rgba(255,255,255,.16);
+    --pink:#f472b6;
+    --green:#4ade80;
+    --hold:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Roboto","Inter",sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;background:#000;}
+  /* Black liquid glass: near-black base with faint, slow smoke-like colour pools */
+  .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(90% 70% at 50% 40%,#0a0a0d 0%,#000 70%)}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;will-change:transform}
+  .aurora .b1{width:44vmax;height:44vmax;left:-12vmax;top:-20vmax;background:radial-gradient(circle,rgba(190,40,95,.20),transparent 65%);animation:drift1 30s ease-in-out infinite alternate}
+  .aurora .b2{width:40vmax;height:40vmax;right:-14vmax;top:6vmax;background:radial-gradient(circle,rgba(95,75,185,.16),transparent 65%);animation:drift2 36s ease-in-out infinite alternate}
+  .aurora .b3{width:52vmax;height:52vmax;left:22vmax;bottom:-36vmax;background:radial-gradient(circle,rgba(110,125,145,.13),transparent 65%);animation:drift1 42s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(7vmax,5vmax) scale(1.14)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-6vmax,-4vmax) scale(.96)}}
+  #canvas{position:fixed;inset:0;z-index:1;display:block;cursor:grab;touch-action:none}
+  #canvas.dragging{cursor:grabbing}
+
+  #veil{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#000;color:var(--muted);font-size:12px;letter-spacing:.22em;text-transform:uppercase;transition:opacity .7s ease}
+  #veil.hidden{opacity:0;pointer-events:none}
+  #veil .pulse{width:52px;height:52px;border-radius:50%;margin-bottom:18px;
+    background:radial-gradient(circle,rgba(244,114,182,.5) 0%,rgba(244,114,182,0) 70%);
+    animation:veilPulse 2.2s ease-in-out infinite}
+  @keyframes veilPulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.12);opacity:1}}
+
+  .ui{position:fixed;inset:0;z-index:10;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+  .header{padding:26px 24px 0;text-align:center}
+  .brand{letter-spacing:.24em;text-transform:uppercase;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:8px}
+  .brand strong{color:#f9a8d4}
+  h1{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:800;letter-spacing:-.01em;line-height:1.15;
+    background:linear-gradient(120deg,#fff,#f9a8d4 60%,#c4b5fd);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{font-size:clamp(.82rem,1.6vw,.98rem);color:var(--muted);max-width:540px;margin:8px auto 0;line-height:1.6}
+
+  .phase{margin:0 auto;transition:opacity .5s ease;display:inline-flex;align-items:center;gap:10px;padding:10px 24px;border-radius:999px;
+    background:linear-gradient(160deg,rgba(12,16,24,.85),rgba(4,6,10,.88));border:1px solid rgba(255,255,255,.30);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 8px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+    font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);justify-content:center}
+  .phase .side{font-weight:600;letter-spacing:.05em;text-transform:none;opacity:.92;color:#dbe4ec;font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  #phaseLabel{text-shadow:0 1px 8px rgba(0,0,0,.85)}
+  /* Bottom dock: phase pill sits directly ABOVE the button panel (below the lotus) */
+  .bottomdock{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);width:min(940px,95vw);
+    display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+  .bottomdock .panel{pointer-events:auto}
+  .phase .sep{opacity:.45;font-size:10px}
+  /* Liquid-glass control panel (like the reference screenshot) */
+  .panel{width:100%;
+    padding:14px;border-radius:26px;pointer-events:auto;
+    background:linear-gradient(160deg,rgba(28,34,46,.58),rgba(10,13,20,.62));
+    border:1px solid rgba(255,255,255,.15);
+    backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+    box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:opacity .6s ease}
+  .ui.dim .panel{opacity:0;pointer-events:none}
+  /* NOTE: the phase pill intentionally does NOT fade — it stays visible as your breath cue
+     even when the cursor is still and the buttons have dimmed away */
+  .optrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .opt{display:inline-flex;align-items:center;gap:7px;height:37px;padding:0 15px;border-radius:999px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:#e8eef4;
+    font-size:13px;font-weight:600;cursor:pointer;outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+    transition:background .2s ease,border-color .2s ease,transform .15s ease}
+  .opt:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+  .opt:active{transform:scale(.96)}
+  .opt svg{width:16px;height:16px;fill:none;stroke:#cbd5e1;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .opt .chev{opacity:.85;font-size:11px;line-height:1}
+  /* Split pill: LEFT part cycles the value, RIGHT ▽ part opens the full list */
+  .split{display:inline-flex}
+  .split .opt.main{border-radius:999px 0 0 999px;border-right:1px solid rgba(255,255,255,.20)}
+  .split .opt.arrow{border-radius:0 999px 999px 0;border-left:0;padding:0 11px}
+  .opt.on{border-color:rgba(244,114,182,.55);color:#ffd7e8}
+  .mainrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+  .btn.big{height:53px;padding:0 28px;border-radius:15px;font-size:15px}
+  .btn.gear{width:53px;padding:0;display:grid;place-items:center}
+  .btn.gear svg{width:20px;height:20px}
+  .btn.primary{background:linear-gradient(120deg,#d6336c,#8b5cf6);border-color:rgba(255,255,255,.35);color:#fff;
+    box-shadow:0 10px 28px rgba(190,40,110,.45), inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn.primary:hover{background:linear-gradient(120deg,#e7548c,#9d6bf5);border-color:rgba(255,255,255,.55);
+    box-shadow:0 14px 36px rgba(190,40,110,.55),0 0 22px rgba(167,139,250,.35)}
+  .popover{display:none;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px;padding:10px;border-radius:16px;
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+  .popover.open{display:flex}
+  .popbtn{height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    color:#e8eef4;font-size:12.5px;font-weight:600;cursor:pointer}
+  .popbtn:hover{background:rgba(255,255,255,.15)}
+  .popbtn span{color:#f9a8d4;font-weight:800}
+  /* Dropdown menus for Sound / Voice Guide (open upward from the pill) */
+  .dropwrap{position:relative}
+  .menu{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(6px);z-index:40;
+    min-width:218px;padding:7px;border-radius:16px;text-align:left;
+    background:linear-gradient(160deg,rgba(26,32,44,.92),rgba(8,11,17,.94));
+    border:1px solid rgba(255,255,255,.18);
+    backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:0 20px 44px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16);
+    opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+  .menu.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  .menu .mi{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;
+    padding:9px 12px;border:0;border-radius:10px;background:transparent;color:#e8eef4;
+    font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+  .menu .mi:hover{background:rgba(255,255,255,.12)}
+  .menu .mi.sel{color:#ffd7e8;background:rgba(214,51,108,.22)}
+  .menu .mi .tick{color:#f9a8d4;font-weight:900}
+  .phase .dot{width:9px;height:9px;border-radius:50%}
+  .phase.inhale .dot{background:var(--pink);box-shadow:0 0 12px var(--pink)}
+  .phase.exhale .dot{background:var(--green);box-shadow:0 0 12px var(--green)}
+  .phase.hold .dot{background:var(--hold);box-shadow:0 0 12px var(--hold)}
+
+  .controls{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);
+    display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:max-content;max-width:94vw;transition:opacity .6s ease}
+  .ui.dim .controls,.ui.dim .hints{opacity:0;pointer-events:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;
+    border:1px solid var(--glass-border);border-radius:999px;color:var(--ink);
+    background:var(--glass);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+    font-size:14px;font-weight:600;cursor:pointer;outline:none;user-select:none;pointer-events:auto;
+    box-shadow:0 8px 28px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04);
+    transition:transform .16s ease,box-shadow .25s ease,border-color .25s ease,background .25s ease}
+  .btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.38);
+    box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 20px rgba(244,114,182,.22), inset 0 1px 0 rgba(255,255,255,.3)}
+  .btn:active{transform:translateY(0) scale(.96)}
+  .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn.primary{background:linear-gradient(135deg,rgba(214,51,108,.38),rgba(244,114,182,.16));border-color:rgba(244,114,182,.5);color:#ffe3f0}
+  .btn.primary:hover{background:linear-gradient(135deg,rgba(214,51,108,.55),rgba(244,114,182,.3));border-color:rgba(244,114,182,.85);color:#fff}
+  .btn.toggled{border-color:rgba(244,114,182,.7);color:#ffd7e8;background:rgba(214,51,108,.26)}
+  .btn.audio{position:absolute;top:18px;right:18px;width:46px;height:46px;padding:0;display:grid;place-items:center}
+  .btn.audio svg{width:20px;height:20px}
+  .btn.audio.off svg{opacity:.5}
+
+  .hints{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;
+    display:flex;gap:12px;font-size:10.5px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.7;transition:opacity .5s ease}
+
+  @media (max-width:560px){
+    .header{padding:20px 16px 0}
+    .btn{height:44px;font-size:13px;padding:0 15px}
+    .controls{bottom:52px;gap:9px}
+    .btn.audio{top:12px;right:12px;width:42px;height:42px}
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<canvas id="canvas"></canvas>
+
+<div id="veil"><div class="pulse"></div><div id="veilText">Preparing the lotus…</div></div>
+
+<div class="ui" id="ui">
+  <div class="header">
+    <div class="brand">Lotus Path <strong>· Meditation</strong></div>
+    <h1>Breathe with the lotus</h1>
+    <p class="subtitle" id="subtitle">Inhale as the bud opens into full bloom — exhale as it draws back into its bud.</p>
+  </div>
+
+  <div class="bottomdock">
+    <span class="phase" id="phase"><span class="side" id="phasePrev">Hold (7s)</span><span class="sep">●</span><span class="dot"></span><span id="phaseLabel">INHALE</span><span class="sep">●</span><span class="side" id="phaseNext">Hold (7s)</span></span>
+  <div class="panel" id="panel">
+    <div class="popover" id="popover">
+      <button class="popbtn" id="popPaceBtn">Pace · <span id="popPace">4-7-8</span></button>
+      <button class="popbtn" id="popTimerBtn">Timer · <span id="popTimer">5 min</span></button>
+      <button class="popbtn" id="popSoundBtn">Sound · <span id="popSound">Ambient Chimes</span></button>
+      <button class="popbtn" id="popVoiceBtn">Voice Guide · <span id="popVoice">Off</span></button>
+      <button class="popbtn" id="popHapticsBtn">Haptics · <span id="popHaptics">On</span></button>
+      <button class="popbtn" id="popAnimBtn">Animation · <span id="popAnim">On</span></button>
+    </div>
+    <div class="optrow">
+      <div class="dropwrap">
+        <span class="split">
+          <button class="opt main" id="btnTimer" title="Timer — click to change">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="timerLabel">Timer: 5 min</span>
+          </button>
+          <button class="opt arrow" id="btnTimerArrow" title="Show all timer options"><span class="chev">▾</span></button>
+        </span>
+        <div class="menu" id="timerMenu"></div>
+      </div>
+      <div class="dropwrap">
+        <span class="split">
+          <button class="opt main" id="btnSound" title="Sound — click to change song">
+            <svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2.5" y="13" width="4" height="7" rx="1.6"/><rect x="17.5" y="13" width="4" height="7" rx="1.6"/></svg>
+            <span id="soundLabel">Sound: Ambient Chimes</span>
+          </button>
+          <button class="opt arrow" id="btnSoundArrow" title="Show all sounds"><span class="chev">▾</span></button>
+        </span>
+        <div class="menu" id="soundMenu"></div>
+      </div>
+      <div class="dropwrap">
+        <span class="split">
+          <button class="opt main" id="btnVoice" title="Voice guide — click to change track">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg>
+            <span id="voiceLabel">Voice Guide: Off</span>
+          </button>
+          <button class="opt arrow" id="btnVoiceArrow" title="Show all guided tracks"><span class="chev">▾</span></button>
+        </span>
+        <div class="menu" id="guideMenu"></div>
+      </div>
+      <div class="dropwrap">
+        <span class="split">
+          <button class="opt main" id="btnPace" title="Pace — click to change">
+            <svg viewBox="0 0 24 24"><path d="M3 8h9a3 3 0 10-3-3M2.5 12h13a3 3 0 11-3 3M3 16h6a2.5 2.5 0 11-2.5 2.5"/></svg>
+            <span id="paceLabel">Pace: 4-7-8</span>
+          </button>
+          <button class="opt arrow" id="btnPaceArrow" title="Show all paces"><span class="chev">▾</span></button>
+        </span>
+        <div class="menu" id="paceMenu"></div>
+      </div>
+      <div class="dropwrap">
+        <span class="split">
+          <button class="opt main on" id="btnHaptics" title="Haptics — click to toggle">
+            <svg viewBox="0 0 24 24"><rect x="9" y="5" width="6" height="14" rx="1.6"/><path d="M5.5 9v6M18.5 9v6M3 12h1.2M19.8 12H21"/></svg>
+            <span id="hapticsLabel">Haptics: On</span>
+          </button>
+          <button class="opt arrow" id="btnHapticsArrow" title="Show haptics options"><span class="chev">▾</span></button>
+        </span>
+        <div class="menu" id="hapticsMenu"></div>
+      </div>
+    </div>
+    <div class="mainrow">
+      <button class="btn primary big" id="btnStart">
+        <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></svg>
+        <span id="btnStartLabel">Begin Session</span>
+      </button>
+      <button class="btn big" id="btnPause" disabled>
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+        <span id="btnPauseLabel">Pause</span>
+      </button>
+      <button class="btn big" id="btnReset">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+      <button class="btn big" id="btnAnim" aria-pressed="false" title="Animation only — watch the lotus stages with no breath cues">
+        <svg viewBox="0 0 24 24"><path d="M12 20c-4 0-7-2.5-7.5-7 2.4.3 4.3 1.7 5.3 3.8C9.2 13.5 10 10.4 12 8c2 2.4 2.8 5.5 2.2 8.8 1-2.1 2.9-3.5 5.3-3.8-.5 4.5-3.5 7-7.5 7z"/></svg>
+        <span id="btnAnimLabel">Animation: Off</span>
+      </button>
+      <button class="btn big" id="btnRotate" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-9-9"/><path d="M21 3v6h-6"/></svg>
+        <span id="btnRotateLabel">Rotate: Off</span>
+      </button>
+      <button class="btn big gear" id="btnGear" title="Customize session" aria-label="Customize session">
+        <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </div>
+  </div><!-- /bottomdock -->
+
+  <div class="hints">
+    <span>Click Begin to Breathe</span><span>·</span>
+    <span>Drag to Rotate</span><span>·</span>
+    <span>Scroll to Zoom</span><span>·</span>
+    <span>Tap Buttons to Customize Session</span>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+var veil=document.getElementById('veil'), veilText=document.getElementById('veilText');
+function fail(m){veil.classList.remove('hidden');veilText.textContent=m;}
+if(typeof THREE==='undefined'){fail('Could not load three.min.js — keep it beside this file.');return;}
+
+/* ===== Breath: INHALE bud->bloom · HOLD · EXHALE bloom->bud · HOLD ===== */
+var T_INHALE=4,T_HOLD_IN=7,T_EXHALE=8,T_HOLD_OUT=2; /* default pace 4-7-8, changeable via Pace pill */
+var CYCLE=T_INHALE+T_HOLD_IN+T_EXHALE+T_HOLD_OUT;
+var PHASES={
+  inhale:{label:'INHALE',cls:'inhale',css:'#f472b6',sub:'Inhale — the lotus opens into full bloom…'},
+  holdIn:{label:'HOLD',cls:'hold',css:'#a78bfa',sub:'Hold — rest in the full bloom…'},
+  exhale:{label:'EXHALE',cls:'exhale',css:'#4ade80',sub:'Exhale — the lotus draws back into its bud…'},
+  holdOut:{label:'HOLD',cls:'hold',css:'#a78bfa',sub:'Hold — the bud rests in stillness…'}
+};
+
+/* ===== Renderer ===== */
+var canvas=document.getElementById('canvas');
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});}
+catch(e){fail('WebGL is not available in this browser.');return;}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000,0);
+
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,0.1,100);
+
+/* ===== Lights — neutral, clean (no green wash) ===== */
+scene.add(new THREE.HemisphereLight(0xdfe8f0,0x222222,0.55));
+scene.add(new THREE.AmbientLight(0xffffff,0.22));
+
+var key=new THREE.DirectionalLight(0xffffff,1.1);
+key.position.set(3.5,6,4);
+key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.left=-4;key.shadow.camera.right=4;
+key.shadow.camera.top=4;key.shadow.camera.bottom=-4;
+key.shadow.camera.near=1;key.shadow.camera.far=20;
+key.shadow.bias=-0.0004;
+scene.add(key);
+
+var fill=new THREE.DirectionalLight(0xffd9e8,0.4); fill.position.set(-4,2,3); scene.add(fill);
+var heartGlow=new THREE.PointLight(0xfbbf24,0,7); heartGlow.position.set(0,0.7,0.6); scene.add(heartGlow);
+
+/* ===== Water — simple dark surface, stem roots into it ===== */
+var waterGeo=new THREE.PlaneGeometry(26,26,28,28);
+var waterBase=waterGeo.attributes.position.array.slice();
+var water=new THREE.Mesh(waterGeo,new THREE.MeshStandardMaterial({
+  color:0x07090b,roughness:0.22,metalness:0.45,transparent:true,opacity:0.97
+}));
+water.rotation.x=-Math.PI/2; water.position.y=-2.35; water.receiveShadow=true;
+scene.add(water);
+
+/* Many concentric wave rings radiating all around the root, in every direction */
+var ripples=[];
+for(var ri=0;ri<5;ri++){
+  var ring=new THREE.Mesh(
+    new THREE.RingGeometry(0.48,0.5,64),
+    new THREE.MeshBasicMaterial({color:0xcfa3ba,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false})
+  );
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(0.08,-2.33+ri*0.0015,0);
+  scene.add(ring); ripples.push(ring);
+}
+
+/* ===== Stem ===== */
+var stemCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.08,-2.35,0),
+  new THREE.Vector3(0.16,-1.5,0.02),
+  new THREE.Vector3(0.03,-0.7,0),
+  new THREE.Vector3(0.0,-0.05,0)
+]);
+var stem=new THREE.Mesh(
+  new THREE.TubeGeometry(stemCurve,32,0.06,10,false),
+  new THREE.MeshStandardMaterial({color:0x3d662c,roughness:0.6})
+);
+stem.castShadow=true;
+scene.add(stem);
+
+/* ===== Flower ===== */
+var flower=new THREE.Group();
+scene.add(flower);
+
+var receptacle=new THREE.Mesh(
+  new THREE.SphereGeometry(0.22,24,16),
+  new THREE.MeshStandardMaterial({color:0x4a7a34,roughness:0.65})
+);
+receptacle.scale.set(1.15,0.7,1.15); receptacle.position.y=0.02; receptacle.castShadow=true;
+flower.add(receptacle);
+
+/* Petal: one gentle boat-curve, clean pink gradient (pale base -> rose -> deep tip) */
+function bendAndColor(geo,height,baseCol,midCol,tipCol){
+  var pos=geo.attributes.position;
+  var colors=new Float32Array(pos.count*3);
+  var c=new THREE.Color();
+  for(var i=0;i<pos.count;i++){
+    var x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    var t=Math.max(0,Math.min(1,y/height));
+    z-=0.36*t*t;                       // gentle backward sweep of the tip
+    z+=1.1*x*x*(0.35+0.65*t);          // soft cup across the width
+    pos.setZ(i,z);
+    c.copy(baseCol).lerp(midCol,Math.pow(t,0.85));
+    var tipF=Math.max(0,(t-0.6)/0.4);
+    c.lerp(tipCol,tipF*0.75);
+    colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+function pinkShape(){
+  var s=new THREE.Shape();
+  s.moveTo(0,0);
+  s.bezierCurveTo(0.30,0.09, 0.42,0.72, 0.27,1.28);
+  s.bezierCurveTo(0.18,1.56, 0.07,1.72, 0,1.76);
+  s.bezierCurveTo(-0.07,1.72, -0.18,1.56, -0.27,1.28);
+  s.bezierCurveTo(-0.42,0.72, -0.30,0.09, 0,0);
+  return s;
+}
+var pinkGeo=new THREE.ExtrudeGeometry(pinkShape(),{
+  depth:0.028,bevelEnabled:true,bevelThickness:0.013,bevelSize:0.016,bevelSegments:2,curveSegments:14
+});
+pinkGeo.translate(0,0.04,-0.014);
+bendAndColor(pinkGeo,1.8,
+  new THREE.Color(0xfff3f6),new THREE.Color(0xf58fb4),new THREE.Color(0xd6336c));
+
+var pinkMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.45,side:THREE.DoubleSide});
+
+function sepalShape(){
+  var s=new THREE.Shape();
+  s.moveTo(0,0);
+  s.bezierCurveTo(0.17,0.07, 0.22,0.8, 0.08,1.35);
+  s.bezierCurveTo(0.04,1.5, 0.01,1.58, 0,1.6);
+  s.bezierCurveTo(-0.01,1.58, -0.04,1.5, -0.08,1.35);
+  s.bezierCurveTo(-0.22,0.8, -0.17,0.07, 0,0);
+  return s;
+}
+var sepalGeo=new THREE.ExtrudeGeometry(sepalShape(),{
+  depth:0.024,bevelEnabled:true,bevelThickness:0.011,bevelSize:0.014,bevelSegments:2,curveSegments:12
+});
+sepalGeo.translate(0,0.04,-0.012);
+bendAndColor(sepalGeo,1.64,
+  new THREE.Color(0x2c5a1c),new THREE.Color(0x4c7f31),new THREE.Color(0x86b95e));
+
+var sepalMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,side:THREE.DoubleSide});
+
+/* Clean rings — evenly spaced, no randomness. Pose (YXZ):
+   rotation.y = PI/2 - angle, rotation.x: 0 = upright bud, + = leaning open */
+var RINGS=[
+  {type:'pink', count:5, radius:0.16, baseY:0.22, openTilt:0.28, shutTilt:-0.03, openScale:0.90, shutScale:0.84},
+  {type:'pink', count:7, radius:0.38, baseY:0.12, openTilt:0.72, shutTilt:-0.02, openScale:1.02, shutScale:0.78},
+  {type:'pink', count:9, radius:0.62, baseY:0.05, openTilt:1.12, shutTilt:0.00,  openScale:1.12, shutScale:0.70},
+  {type:'sepal',count:4, radius:0.72, baseY:0.00, openTilt:1.78, shutTilt:-0.06, openScale:0.88, shutScale:0.80}
+];
+var petals=[];
+for(var r=0;r<RINGS.length;r++){
+  var cfg=RINGS[r];
+  for(var i=0;i<cfg.count;i++){
+    var angle=(i/cfg.count)*Math.PI*2 + r*0.45;
+    var mesh=new THREE.Mesh(cfg.type==='pink'?pinkGeo:sepalGeo, cfg.type==='pink'?pinkMat:sepalMat);
+    mesh.rotation.order='YXZ';
+    mesh.castShadow=true; mesh.receiveShadow=true;
+    mesh.userData={
+      angle:angle, radius:cfg.radius, baseY:cfg.baseY,
+      openTilt:cfg.openTilt, shutTilt:cfg.shutTilt,
+      openScale:cfg.openScale, shutScale:cfg.shutScale,
+      ring:r, isSepal:cfg.type==='sepal'
+    };
+    petals.push(mesh);
+    flower.add(mesh);
+  }
+}
+
+/* Smooth golden centre pod, revealed at full bloom */
+var centerMat=new THREE.MeshStandardMaterial({color:0xd9b84a,emissive:0x8a6d14,emissiveIntensity:0.25,transparent:true,opacity:0,roughness:0.45});
+var center=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.28,20),centerMat);
+center.position.y=0.20; center.castShadow=true;
+flower.add(center);
+
+/* ===== Breathing ===== */
+function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+function breathAt(t){
+  var ph=((t%CYCLE)+CYCLE)%CYCLE;
+  if(ph<T_INHALE) return {open:smooth(ph/T_INHALE),key:'inhale'};
+  if(ph<T_INHALE+T_HOLD_IN) return {open:1,key:'holdIn'};
+  if(ph<T_INHALE+T_HOLD_IN+T_EXHALE) return {open:1-smooth((ph-T_INHALE-T_HOLD_IN)/T_EXHALE),key:'exhale'};
+  return {open:0,key:'holdOut'};
+}
+function applyOpenness(open){
+  for(var idx=0;idx<petals.length;idx++){
+    var p=petals[idx],u=p.userData;
+    var o=u.isSepal ? smooth(open*1.12-0.05) : smooth(open*1.12-u.ring*0.04);
+    var tilt=u.shutTilt+(u.openTilt-u.shutTilt)*o;
+    var rad=u.radius*(u.isSepal?(0.84+0.18*o):(0.55+0.45*o));
+    var s=u.shutScale+(u.openScale-u.shutScale)*o;
+    p.rotation.order='YXZ';
+    p.rotation.y=Math.PI/2-u.angle;
+    p.rotation.x=tilt;
+    p.position.set(Math.cos(u.angle)*rad,u.baseY+o*0.04,Math.sin(u.angle)*rad);
+    p.scale.set(s,s,s);
+  }
+  flower.rotation.z=0.06*(1-open);
+  var vis=smooth((open-0.62)/0.38);
+  centerMat.opacity=vis;
+  heartGlow.intensity=vis*0.9;
+}
+
+/* ===== 360° orbit camera — fully user-controlled, stays where you put it ===== */
+var orbit={auto:false,theta:0.35,phi:1.32,tumble:0,radius:7.0,radiusTarget:7.0,
+           targetY:-0.15,autoSpeed:0.18,phiAmp:1.42,phiSpeed:0.13};
+function placeCamera(){
+  var sp=Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.radius*sp*Math.sin(orbit.theta),
+    orbit.targetY+orbit.radius*Math.cos(orbit.phi),
+    orbit.radius*sp*Math.cos(orbit.theta)
+  );
+  camera.lookAt(0,orbit.targetY,0);
+}
+var dragging=false,lastX=0,lastY=0,pinchDist=0;
+canvas.addEventListener('mousedown',function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('dragging');});
+window.addEventListener('mousemove',function(e){
+  if(!dragging)return;
+  orbit.theta-=(e.clientX-lastX)*0.0052;
+  orbit.phi=Math.max(0.05,Math.min(Math.PI-0.05,orbit.phi-(e.clientY-lastY)*0.0052));
+  lastX=e.clientX;lastY=e.clientY;
+});
+window.addEventListener('mouseup',function(){dragging=false;canvas.classList.remove('dragging');});
+canvas.addEventListener('touchstart',function(e){
+  if(e.touches.length===1){dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;}
+  if(e.touches.length===2)pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+},{passive:true});
+canvas.addEventListener('touchmove',function(e){
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    orbit.theta-=(e.touches[0].clientX-lastX)*0.0052;
+    orbit.phi=Math.max(0.05,Math.min(Math.PI-0.05,orbit.phi-(e.touches[0].clientY-lastY)*0.0052));
+    lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+  }else if(e.touches.length===2){
+    var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(pinchDist>0)orbit.radiusTarget=Math.max(3.2,Math.min(12,orbit.radiusTarget+(pinchDist-d)*0.02));
+    pinchDist=d;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',function(){dragging=false;pinchDist=0;});
+canvas.addEventListener('wheel',function(e){
+  e.preventDefault();
+  orbit.radiusTarget=Math.max(3.2,Math.min(12,orbit.radiusTarget+e.deltaY*0.004));
+},{passive:false});
+
+/* ===== UI ===== */
+var ui=document.getElementById('ui');
+var phaseEl=document.getElementById('phase'),phaseLabel=document.getElementById('phaseLabel');
+var dot=phaseEl.querySelector('.dot'),subtitle=document.getElementById('subtitle');
+var phasePrev=document.getElementById('phasePrev'),phaseNext=document.getElementById('phaseNext');
+var btnStart=document.getElementById('btnStart'),btnStartLabel=document.getElementById('btnStartLabel');
+var btnPause=document.getElementById('btnPause'),btnPauseLabel=document.getElementById('btnPauseLabel');
+var btnReset=document.getElementById('btnReset');
+var btnRotate=document.getElementById('btnRotate'),btnRotateLabel=document.getElementById('btnRotateLabel');
+
+var lastKey=null;
+function setPhaseUI(key){
+  if(key===lastKey)return; lastKey=key;
+  var info=PHASES[key];
+  phaseEl.className='phase '+info.cls;
+  phaseLabel.textContent=info.label;
+  subtitle.textContent=info.sub;
+  dot.style.background=info.css; dot.style.boxShadow='0 0 12px '+info.css;
+  updateTopPill(key);
+  if(!animOnly){ /* in animation-only mode there are NO breath cues at all (no vibration, no chimes) */
+    if(hapticsOn&&navigator.vibrate){try{navigator.vibrate(key==='exhale'?45:key==='inhale'?25:12);}catch(e){}}
+    chimeFor(key);
+  }
+}
+
+var playing=false,paused=false,cycleT0=0,pauseStamp=0,sessionElapsed=0;
+var animOnly=false,animAccum=0; /* Animation button = "animation-only" mode: pure stage movement to watch,
+                                   no breath cues/pill/chimes — e.g. under a guided meditation. OFF by default. */
+var clock=new THREE.Clock();
+function updateButtons(){
+  if(!playing){btnStartLabel.textContent='Begin Session';btnPause.disabled=true;btnPauseLabel.textContent='Pause';}
+  else if(paused){btnStartLabel.textContent='Resume';btnPause.disabled=false;btnPauseLabel.textContent='Resume';}
+  else{btnStartLabel.textContent='Pause Breathing';btnPause.disabled=false;btnPauseLabel.textContent='Pause';}
+}
+function startSession(){
+  if(playing&&!paused)return;
+  if(!playing){sessionElapsed=0;}
+  playing=true;paused=false;lastKey=null;updateButtons();wakeUI();
+  updatePillVisibility();
+  applySoundMode();
+  if(voiceOn)playGuide();
+  refreshTimerLabel();
+}
+function togglePause(){
+  if(!playing)return;
+  if(!paused){
+    paused=true;
+    stopFileTracks(); pauseGuide();
+    if(master&&actx)master.gain.setTargetAtTime(0,actx.currentTime,0.15);
+  }else{
+    paused=false;lastKey=null;
+    applySoundMode();
+    if(voiceOn)playGuide();
+  }
+  updateButtons();updatePillVisibility();wakeUI();
+}
+function resetSession(){
+  playing=false;paused=false;lastKey=null;sessionElapsed=0;animAccum=0;
+  applyOpenness(0); refreshTimerLabel();
+  setPhaseUI('inhale');lastKey='inhale';
+  updateButtons();updatePillVisibility();wakeUI();
+}
+btnStart.addEventListener('click',function(){(playing&&!paused)?togglePause():startSession();});
+btnPause.addEventListener('click',togglePause);
+btnReset.addEventListener('click',resetSession);
+canvas.addEventListener('dblclick',function(){(playing&&!paused)?togglePause():startSession();});
+
+btnRotate.addEventListener('click',function(){
+  orbit.auto=!orbit.auto;
+  btnRotateLabel.textContent='Rotate: '+(orbit.auto?'On':'Off');
+  btnRotate.classList.toggle('toggled',orbit.auto);
+  btnRotate.setAttribute('aria-pressed',String(orbit.auto));
+  wakeUI();
+});
+
+var hideTimer=null;
+function wakeUI(){
+  ui.classList.remove('dim'); clearTimeout(hideTimer);
+  if((playing&&!paused)||animOnly) hideTimer=setTimeout(function(){ui.classList.add('dim');},3500);
+}
+window.addEventListener('mousemove',wakeUI);
+window.addEventListener('touchstart',wakeUI,{passive:true});
+
+/* ===== Gentle procedural audio (off by default) ===== */
+var audioOn=false,actx=null,master=null,droneGain=null,bowlOsc=null,bowlGain=null;
+function ensureAudio(){
+  if(actx)return true;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return false;
+    actx=new AC(); master=actx.createGain(); master.gain.value=0; master.connect(actx.destination);
+    var drone=actx.createOscillator(); drone.type='sine'; drone.frequency.value=110;
+    var df=actx.createBiquadFilter(); df.type='lowpass'; df.frequency.value=320;
+    droneGain=actx.createGain(); droneGain.gain.value=0.05;
+    drone.connect(df);df.connect(droneGain);droneGain.connect(master);drone.start();
+    bowlOsc=actx.createOscillator(); bowlOsc.type='sine'; bowlOsc.frequency.value=220;
+    var bf=actx.createBiquadFilter(); bf.type='lowpass'; bf.frequency.value=900;
+    bowlGain=actx.createGain(); bowlGain.gain.value=0;
+    bowlOsc.connect(bf);bf.connect(bowlGain);bowlGain.connect(master);bowlOsc.start();
+    return true;
+  }catch(e){actx=null;return false;}
+}
+function chime(freq,delay,dur){
+  if(!actx||!audioOn)return;
+  var t=actx.currentTime+(delay||0);
+  var o=actx.createOscillator();o.type='sine';o.frequency.value=freq;
+  var g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.12,t+0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||1.4));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+(dur||1.4)+0.05);
+}
+function chimeFor(key){
+  if(!actx||!audioOn)return;
+  var now=actx.currentTime;
+  if(key==='inhale'){chime(262,0);chime(330,0.18);}
+  else if(key==='holdIn'){chime(392,0,2);}
+  else if(key==='exhale'){bowlGain.gain.setTargetAtTime(0.12,now,0.35);bowlOsc.frequency.setTargetAtTime(330,now,0.35);chime(523,0);chime(659,0.14);chime(784,0.28);}
+  else if(key==='holdOut'){chime(440,0,2.4);}
+  droneGain.gain.setTargetAtTime((key==='inhale'||key==='holdIn')?0.1:0.05,now,0.6);
+}
+/* ===== Session options: Timer · Sound · Voice Guide · Pace · Haptics · Gear ===== */
+var btnTimer=document.getElementById('btnTimer'),timerLabel=document.getElementById('timerLabel');
+var btnSound=document.getElementById('btnSound'),soundLabel=document.getElementById('soundLabel');
+var btnVoice=document.getElementById('btnVoice'),voiceLabel=document.getElementById('voiceLabel');
+var btnPace=document.getElementById('btnPace'),paceLabel=document.getElementById('paceLabel');
+var btnHaptics=document.getElementById('btnHaptics'),hapticsLabel=document.getElementById('hapticsLabel');
+var btnTimerArrow=document.getElementById('btnTimerArrow'),btnSoundArrow=document.getElementById('btnSoundArrow'),
+    btnVoiceArrow=document.getElementById('btnVoiceArrow'),btnPaceArrow=document.getElementById('btnPaceArrow'),
+    btnHapticsArrow=document.getElementById('btnHapticsArrow');
+var btnGear=document.getElementById('btnGear'),popover=document.getElementById('popover');
+var btnAnim=document.getElementById('btnAnim'),btnAnimLabel=document.getElementById('btnAnimLabel');
+var popPace=document.getElementById('popPace'),popTimer=document.getElementById('popTimer'),
+    popSound=document.getElementById('popSound'),popVoice=document.getElementById('popVoice'),
+    popHaptics=document.getElementById('popHaptics'),popAnim=document.getElementById('popAnim');
+
+var PACES=[
+  {label:'4-7-8',i:4,hi:7,e:8,ho:2},
+  {label:'5-2-6-2',i:5,hi:2,e:6,ho:2},
+  {label:'Box 4·4·4·4',i:4,hi:4,e:4,ho:4},
+  {label:'Calm 3·3·4·3',i:3,hi:3,e:4,ho:3}
+];
+var paceIdx=0;
+
+var TIMER_OPTS=[
+  {label:'5 min',sec:300},{label:'1 min',sec:60},{label:'2 min',sec:120},
+  {label:'10 min',sec:600},{label:'15 min',sec:900},{label:'Off',sec:0}
+];
+var timerIdx=0;
+
+var SOUND_MODES=[
+  {label:'Ambient Chimes',type:'proc'},
+  {label:'Meditation Bowls',src:'audio/bowls.mp3'},
+  {label:'Big Bell',src:'audio/big-bell.mp3'},
+  {label:'Rainfall',src:'audio/rain.mp3'},
+  {label:'Calm Rain',src:'audio/calm-rain.mp3'},
+  {label:'Off',type:'off'}
+];
+var soundIdx=0,fileTracks={};
+var voiceOn=false,hapticsOn=true;
+/* Guided voice tracks — TO ADD MORE LATER: add one line per MP3 in the audio/ folder */
+var GUIDE_TRACKS=[
+  {label:'Guided Meditation',src:'audio/guided_meditation.mp3'}
+];
+var guideSel=-1; /* -1 = Off */
+function selGuideTrack(){return guideSel>=0?getTrack(GUIDE_TRACKS[guideSel].src):null;}
+function playGuide(){var t=selGuideTrack();if(t)t.play().catch(function(){});}
+function pauseGuide(){var t=selGuideTrack();if(t)t.pause();}
+
+function phaseSeq(){
+  return [
+    {key:'inhale',name:'Inhale',dur:T_INHALE},
+    {key:'holdIn',name:'Hold',dur:T_HOLD_IN},
+    {key:'exhale',name:'Exhale',dur:T_EXHALE},
+    {key:'holdOut',name:'Hold',dur:T_HOLD_OUT}
+  ];
+}
+function updateTopPill(key){
+  var s=phaseSeq(),idx=0,i;
+  for(i=0;i<4;i++)if(s[i].key===key)idx=i;
+  var prev=s[(idx+3)%4],next=s[(idx+1)%4];
+  phasePrev.textContent=prev.name+' ('+prev.dur+'s)';
+  phaseNext.textContent=next.name+' ('+next.dur+'s)';
+}
+function fmtTime(sec){
+  var m=Math.floor(sec/60),ss=sec%60;
+  return m+':'+(ss<10?'0':'')+ss;
+}
+function refreshTimerLabel(){
+  var opt=TIMER_OPTS[timerIdx],txt;
+  if(opt.sec===0)txt='Timer: Off';
+  else if(sessionElapsed>0.5&&opt.sec>0)txt='Timer: '+fmtTime(Math.max(0,opt.sec-Math.floor(sessionElapsed)))+' left';
+  else txt='Timer: '+opt.label;
+  timerLabel.textContent=txt;
+  popTimer.textContent=opt.label;
+}
+function refreshOptionLabels(){
+  var m=SOUND_MODES[soundIdx];
+  soundLabel.textContent='Sound: '+m.label;
+  popSound.textContent=m.label;
+  btnSound.classList.toggle('on',m.type!=='off');
+  voiceLabel.textContent='Voice Guide: '+(voiceOn?GUIDE_TRACKS[guideSel].label:'Off');
+  popVoice.textContent=voiceOn?GUIDE_TRACKS[guideSel].label:'Off';
+  btnVoice.classList.toggle('on',voiceOn);
+  paceLabel.textContent='Pace: '+PACES[paceIdx].label;
+  popPace.textContent=PACES[paceIdx].label;
+  hapticsLabel.textContent='Haptics: '+(hapticsOn?'On':'Off');
+  popHaptics.textContent=hapticsOn?'On':'Off';
+  btnHaptics.classList.toggle('on',hapticsOn);
+  btnAnimLabel.textContent='Animation: '+(animOnly?'On':'Off');
+  btnAnim.classList.toggle('toggled',animOnly);
+  btnAnim.setAttribute('aria-pressed',String(animOnly));
+  popAnim.textContent=animOnly?'On':'Off';
+  buildMenus();
+  refreshTimerLabel();
+}
+function getTrack(src){
+  if(!fileTracks[src]){var a=new Audio(src);a.loop=true;a.preload='auto';fileTracks[src]=a;}
+  return fileTracks[src];
+}
+function stopFileTracks(){for(var k in fileTracks)fileTracks[k].pause();}
+function applySoundMode(){
+  var m=SOUND_MODES[soundIdx];
+  stopFileTracks();
+  if(m.type==='off'){
+    audioOn=false;
+    if(master)master.gain.setTargetAtTime(0,actx.currentTime,0.2);
+  }else if(m.type==='proc'){
+    if(ensureAudio()){
+      if(actx.state==='suspended')actx.resume();
+      audioOn=true;
+      master.gain.setTargetAtTime(0.5,actx.currentTime,0.2);
+    }
+  }else{
+    audioOn=false;
+    if(master)master.gain.setTargetAtTime(0,actx.currentTime,0.2);
+    getTrack(m.src).play().catch(function(){});
+  }
+  refreshOptionLabels();
+}
+function cycleSound(){soundIdx=(soundIdx+1)%SOUND_MODES.length;applySoundMode();wakeUI();}
+function cycleTimer(){timerIdx=(timerIdx+1)%TIMER_OPTS.length;sessionElapsed=0;refreshOptionLabels();wakeUI();}
+function applyPace(idx){
+  paceIdx=idx;
+  var p=PACES[paceIdx];
+  T_INHALE=p.i;T_HOLD_IN=p.hi;T_EXHALE=p.e;T_HOLD_OUT=p.ho;
+  CYCLE=T_INHALE+T_HOLD_IN+T_EXHALE+T_HOLD_OUT;
+  animAccum=0;lastKey=null;
+  if(!animOnly&&!(playing&&!paused)){applyOpenness(0);setPhaseUI('inhale');}
+  refreshOptionLabels();wakeUI();
+}
+function cyclePace(){applyPace((paceIdx+1)%PACES.length);}
+function selectGuide(idx){
+  pauseGuide();
+  guideSel=idx; voiceOn=idx>=0;
+  if(voiceOn)playGuide();
+  refreshOptionLabels();updatePillVisibility();wakeUI();
+}
+function cycleGuide(){
+  var idx=guideSel+1;
+  if(idx>=GUIDE_TRACKS.length)idx=-1;
+  selectGuide(idx);
+}
+/* --- Dropdown menus (Sound / Voice Guide) --- */
+var soundMenu=document.getElementById('soundMenu'),guideMenu=document.getElementById('guideMenu'),
+    timerMenu=document.getElementById('timerMenu'),paceMenu=document.getElementById('paceMenu'),
+    hapticsMenu=document.getElementById('hapticsMenu');
+function closeDrops(){
+  soundMenu.classList.remove('open');
+  guideMenu.classList.remove('open');
+  timerMenu.classList.remove('open');
+  paceMenu.classList.remove('open');
+  hapticsMenu.classList.remove('open');
+}
+function toggleDrop(which){
+  var menus={sound:soundMenu,guide:guideMenu,timer:timerMenu,pace:paceMenu,haptics:hapticsMenu};
+  var m=menus[which];
+  var was=m.classList.contains('open');
+  closeDrops();
+  if(!was)m.classList.add('open');
+  wakeUI();
+}
+function buildMenus(){
+  soundMenu.innerHTML='';
+  SOUND_MODES.forEach(function(m,i){
+    var b=document.createElement('button');
+    b.className='mi'+(i===soundIdx?' sel':'');
+    b.innerHTML='<span>'+m.label+'</span>'+(i===soundIdx?'<span class="tick">✓</span>':'');
+    b.addEventListener('click',function(){soundIdx=i;applySoundMode();closeDrops();});
+    soundMenu.appendChild(b);
+  });
+  guideMenu.innerHTML='';
+  var offB=document.createElement('button');
+  offB.className='mi'+(guideSel<0?' sel':'');
+  offB.innerHTML='<span>Off</span>'+(guideSel<0?'<span class="tick">✓</span>':'');
+  offB.addEventListener('click',function(){selectGuide(-1);closeDrops();});
+  guideMenu.appendChild(offB);
+  GUIDE_TRACKS.forEach(function(tr,i){
+    var b=document.createElement('button');
+    b.className='mi'+(i===guideSel?' sel':'');
+    b.innerHTML='<span>'+tr.label+'</span>'+(i===guideSel?'<span class="tick">✓</span>':'');
+    b.addEventListener('click',function(){selectGuide(i);closeDrops();});
+    guideMenu.appendChild(b);
+  });
+  timerMenu.innerHTML='';
+  TIMER_OPTS.forEach(function(o,i){
+    var b=document.createElement('button');
+    b.className='mi'+(i===timerIdx?' sel':'');
+    b.innerHTML='<span>'+o.label+'</span>'+(i===timerIdx?'<span class="tick">✓</span>':'');
+    b.addEventListener('click',function(){timerIdx=i;sessionElapsed=0;refreshOptionLabels();closeDrops();});
+    timerMenu.appendChild(b);
+  });
+  paceMenu.innerHTML='';
+  PACES.forEach(function(p,i){
+    var b=document.createElement('button');
+    b.className='mi'+(i===paceIdx?' sel':'');
+    b.innerHTML='<span>'+p.label+'</span>'+(i===paceIdx?'<span class="tick">✓</span>':'');
+    b.addEventListener('click',function(){applyPace(i);closeDrops();});
+    paceMenu.appendChild(b);
+  });
+  hapticsMenu.innerHTML='';
+  [['On',true],['Off',false]].forEach(function(pair){
+    var b=document.createElement('button');
+    b.className='mi'+(pair[1]===hapticsOn?' sel':'');
+    b.innerHTML='<span>'+pair[0]+'</span>'+(pair[1]===hapticsOn?'<span class="tick">✓</span>':'');
+    b.addEventListener('click',function(){setHaptics(pair[1]);closeDrops();});
+    hapticsMenu.appendChild(b);
+  });
+}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.dropwrap'))closeDrops();
+});
+/* Phase pill: shown ONLY during an active session with breath cues wanted —
+   hidden on page load, hidden in animation-only mode, and hidden when the
+   guided voice is on (the voice itself cues the breath then). */
+function updatePillVisibility(){
+  var show=(playing&&!paused)&&!animOnly&&!voiceOn;
+  phaseEl.style.display=show?'':'none';
+  /* subtitle must not leak breath cues either in animation-only / guided-voice modes */
+  subtitle.style.display=(animOnly||voiceOn)?'none':'';
+}
+function toggleAnimation(){
+  /* "Animation only" mode: ON -> the lotus purely travels bud <-> bloom to WATCH
+     (no pill, no chimes, no vibration, no session needed — ideal under guided audio).
+     OFF -> back to normal: still bud until Begin Session, then stages WITH cues. */
+  animOnly=!animOnly;
+  refreshOptionLabels();updatePillVisibility();wakeUI();
+}
+function setHaptics(v){
+  hapticsOn=v;
+  if(v&&navigator.vibrate){try{navigator.vibrate(20);}catch(e){}}
+  refreshOptionLabels();wakeUI();
+}
+function toggleHaptics(){setHaptics(!hapticsOn);}
+function endByTimer(){
+  playing=false;paused=false;
+  stopFileTracks(); pauseGuide();
+  if(audioOn&&actx){chime(523,0,2);chime(392,0.2,2.4);}
+  updateButtons(); updatePillVisibility(); refreshTimerLabel();
+}
+btnTimer.addEventListener('click',cycleTimer);
+/* Split buttons: LEFT part cycles to the next value, RIGHT ▽ part opens the full list */
+btnSound.addEventListener('click',cycleSound);
+btnSoundArrow.addEventListener('click',function(){toggleDrop('sound');});
+btnVoice.addEventListener('click',cycleGuide);
+btnVoiceArrow.addEventListener('click',function(){toggleDrop('guide');});
+btnTimerArrow.addEventListener('click',function(){toggleDrop('timer');});
+btnPaceArrow.addEventListener('click',function(){toggleDrop('pace');});
+btnHapticsArrow.addEventListener('click',function(){toggleDrop('haptics');});
+btnPace.addEventListener('click',cyclePace);
+btnHaptics.addEventListener('click',toggleHaptics);
+document.getElementById('popPaceBtn').addEventListener('click',cyclePace);
+document.getElementById('popTimerBtn').addEventListener('click',cycleTimer);
+document.getElementById('popSoundBtn').addEventListener('click',cycleSound);
+document.getElementById('popVoiceBtn').addEventListener('click',cycleGuide);
+document.getElementById('popHapticsBtn').addEventListener('click',toggleHaptics);
+btnAnim.addEventListener('click',toggleAnimation);
+document.getElementById('popAnimBtn').addEventListener('click',toggleAnimation);
+btnGear.addEventListener('click',function(){
+  var open=popover.classList.toggle('open');
+  btnGear.classList.toggle('toggled',open);
+  wakeUI();
+});
+refreshOptionLabels();
+
+/* ===== Resize + loop ===== */
+window.addEventListener('resize',function(){
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+applyOpenness(0);
+setPhaseUI('inhale'); lastKey='inhale';
+updatePillVisibility();
+updateButtons();
+placeCamera();
+
+var firstFrame=true;
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=Math.min(clock.getDelta(),0.05);
+  var t=clock.getElapsedTime();
+
+  if(orbit.auto&&!dragging){
+    orbit.theta+=dt*orbit.autoSpeed;
+    orbit.tumble+=dt*orbit.phiSpeed;
+    var phiT=Math.PI/2+orbit.phiAmp*Math.sin(orbit.tumble);
+    orbit.phi+=(phiT-orbit.phi)*0.04;
+    flower.rotation.y+=dt*0.06;
+  }
+  orbit.radius+=(orbit.radiusTarget-orbit.radius)*0.09;
+  placeCamera();
+
+  var wp=waterGeo.attributes.position;
+  for(var wi=0;wi<wp.count;wi++){
+    var wx=waterBase[wi*3], wy=waterBase[wi*3+1];
+    wp.setZ(wi, Math.sin(wx*1.3+t*1.2)*0.019 + Math.cos(wy*1.05-t*0.85)*0.019);
+  }
+  wp.needsUpdate=true;
+  waterGeo.computeVertexNormals();
+
+  for(var rj=0;rj<ripples.length;rj++){
+    var rp=((t*0.026)+(rj/ripples.length))%1;
+    ripples[rj].scale.setScalar(0.35+rp*22);
+    ripples[rj].material.opacity=(1-rp)*0.17;
+  }
+
+  /* Stage animation runs when: (a) Animation-only mode is ON (watch-only, no cues,
+     no session needed), OR (b) a session is actively running (Begin, not paused). */
+  if(animOnly||(playing&&!paused)){
+    animAccum+=dt;
+    var b=breathAt(animAccum);
+    applyOpenness(b.open);
+    setPhaseUI(b.key);
+  }
+  /* Session timer — driven by Begin/Pause, independent of the animation */
+  if(playing&&!paused){
+    sessionElapsed+=dt;
+    refreshTimerLabel();
+    var tLim=TIMER_OPTS[timerIdx].sec;
+    if(tLim>0&&sessionElapsed>=tLim)endByTimer();
+  }
+
+  renderer.render(scene,camera);
+  if(firstFrame){firstFrame=false;veil.classList.add('hidden');}
+}
+animate();
+})();
+</script>
+</body>
+</html>
